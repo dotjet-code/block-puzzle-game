@@ -18,8 +18,8 @@ function DragOverlay({ piece, x, y }: DragOverlayProps) {
     <div
       className="drag-overlay"
       style={{
-        left: x - width / 2,
-        top: y - height / 2,
+        left: x - (Math.floor(cols / 2) + 0.5) * (cellSize + gap) + gap / 2,
+        top: y - (Math.floor(rows / 2) + 0.5) * (cellSize + gap) + gap / 2,
         gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
         gap: `${gap}px`,
       }}

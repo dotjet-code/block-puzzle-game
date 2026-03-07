@@ -89,11 +89,14 @@ function App() {
     if (gameOver || isDragging) return
     if (selectedIndex === null) return
     const piece = pieces[selectedIndex]
-    if (piece && !canPlace(grid, piece, row, col)) {
+    if (!piece) return
+    const r = row - Math.floor(piece.shape.length / 2)
+    const c = col - Math.floor(piece.shape[0].length / 2)
+    if (!canPlace(grid, piece, r, c)) {
       playInvalid()
       return
     }
-    doPlace(selectedIndex, row, col)
+    doPlace(selectedIndex, r, c)
   }
 
   function handleDragStart(index: number, e: React.PointerEvent) {
@@ -107,6 +110,13 @@ function App() {
   const handlePointerMove = useCallback((e: PointerEvent) => {
     setDragPos({ x: e.clientX, y: e.clientY })
     const cell = getCellFromPoint(e.clientX, e.clientY)
+    if (cell) {
+      const piece = stateRef.current.pieces[stateRef.current.draggingIndex!]
+      if (piece) {
+        cell.row -= Math.floor(piece.shape.length / 2)
+        cell.col -= Math.floor(piece.shape[0].length / 2)
+      }
+    }
     setHoveredCell(cell)
   }, [])
 
@@ -114,9 +124,15 @@ function App() {
     const { draggingIndex: di, hoveredCell: hc, grid: g, pieces: p } = stateRef.current
     if (di === null) return
 
-    const cell = getCellFromPoint(e.clientX, e.clientY)
-    const target = cell || hc
+    const rawCell = getCellFromPoint(e.clientX, e.clientY)
     const piece = p[di]
+    let target = rawCell || hc
+    if (target && piece && rawCell) {
+      target = {
+        row: rawCell.row - Math.floor(piece.shape.length / 2),
+        col: rawCell.col - Math.floor(piece.shape[0].length / 2),
+      }
+    }
 
     if (target && piece && canPlace(g, piece, target.row, target.col)) {
       doPlace(di, target.row, target.col)
@@ -169,7 +185,13 @@ function App() {
         grid={grid}
         onCellClick={handleCellClick}
         hoveredCell={hoveredCell}
-        onCellHover={(r, c) => { if (!isDragging) setHoveredCell({ row: r, col: c }) }}
+        onCellHover={(r, c) => {
+          if (isDragging) return
+          const p = selectedPiece
+          const offR = p ? Math.floor(p.shape.length / 2) : 0
+          const offC = p ? Math.floor(p.shape[0].length / 2) : 0
+          setHoveredCell({ row: r - offR, col: c - offC })
+        }}
         onBoardLeave={() => { if (!isDragging) setHoveredCell(null) }}
         selectedPiece={selectedPiece ?? null}
       />
