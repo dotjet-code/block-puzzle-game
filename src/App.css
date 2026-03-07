@@ -88,3 +88,47 @@
 .cell:hover {
   background-color: #ddd;
 }
+
+.game-over-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.game-over-dialog {
+  background: #fff;
+  border-radius: 12px;
+  padding: 32px 48px;
+  text-align: center;
+}
+
+.game-over-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  color: #d0021b;
+}
+
+.game-over-dialog p {
+  font-size: 1.25rem;
+  margin: 0 0 20px;
+  color: #333;
+}
+
+.game-over-dialog button {
+  padding: 10px 32px;
+  font-size: 1rem;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  background-color: #4a90d9;
+  color: #fff;
+  cursor: pointer;
+}
+
+.game-over-dialog button:hover {
+  background-color: #357abd;
+}

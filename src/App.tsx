@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Board, { BOARD_SIZE } from './components/Board'
 import PieceSelector from './components/PieceSelector'
 import { getRandomPieces, type PieceShape } from './utils/pieces'
-import { canPlace, placePiece, clearLines, countPieceBlocks } from './utils/gameLogic'
+import { canPlace, placePiece, clearLines, countPieceBlocks, isGameOver } from './utils/gameLogic'
 import './App.css'
 
 function createEmptyGrid(): boolean[][] {
@@ -16,12 +16,15 @@ function App() {
   const [pieces, setPieces] = useState<(PieceShape | null)[]>(() => getRandomPieces(3))
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [score, setScore] = useState(0)
+  const [gameOver, setGameOver] = useState(false)
 
   function handleSelect(index: number) {
+    if (gameOver) return
     setSelectedIndex(prev => (prev === index ? null : index))
   }
 
   function handleCellClick(row: number, col: number) {
+    if (gameOver) return
     if (selectedIndex === null) return
     const piece = pieces[selectedIndex]
     if (!piece) return
@@ -41,9 +44,24 @@ function App() {
     setPieces(newPieces)
     setSelectedIndex(null)
 
-    if (newPieces.every(p => p === null)) {
-      setPieces(getRandomPieces(3))
+    // 3つ全部使い切ったら新しい3つを補充
+    const nextPieces = newPieces.every(p => p === null) ? getRandomPieces(3) : newPieces
+    if (nextPieces !== newPieces) {
+      setPieces(nextPieces)
     }
+
+    // ゲームオーバー判定
+    if (isGameOver(newGrid, nextPieces)) {
+      setGameOver(true)
+    }
+  }
+
+  function handleRestart() {
+    setGrid(createEmptyGrid())
+    setPieces(getRandomPieces(3))
+    setSelectedIndex(null)
+    setScore(0)
+    setGameOver(false)
   }
 
   return (
@@ -56,6 +74,15 @@ function App() {
         selectedIndex={selectedIndex}
         onSelect={handleSelect}
       />
+      {gameOver && (
+        <div className="game-over-overlay">
+          <div className="game-over-dialog">
+            <h2>Game Over</h2>
+            <p>Score: {score}</p>
+            <button onClick={handleRestart}>Restart</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

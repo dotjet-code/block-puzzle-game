@@ -82,3 +82,18 @@ export function countPieceBlocks(piece: PieceShape): number {
     0,
   )
 }
+
+export function canPlaceAnywhere(grid: boolean[][], piece: PieceShape): boolean {
+  const rows = grid.length
+  const cols = grid[0].length
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (canPlace(grid, piece, r, c)) return true
+    }
+  }
+  return false
+}
+
+export function isGameOver(grid: boolean[][], pieces: (PieceShape | null)[]): boolean {
+  return pieces.every(piece => piece === null || !canPlaceAnywhere(grid, piece))
+}
