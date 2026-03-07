@@ -17,6 +17,7 @@ function PieceSelector({ pieces, selectedIndex, onSelect }: PieceSelectorProps) 
               piece={piece}
               selected={selectedIndex === i}
               onClick={() => onSelect(i)}
+              onDragStart={() => onSelect(i)}
             />
           ) : (
             <div className="piece-empty" />

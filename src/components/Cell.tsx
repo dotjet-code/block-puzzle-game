@@ -6,9 +6,10 @@ type CellProps = {
   previewColor?: string
   onClick?: () => void
   onMouseEnter?: () => void
+  onDrop?: () => void
 }
 
-function Cell({ value, preview, previewColor, onClick, onMouseEnter }: CellProps) {
+function Cell({ value, preview, previewColor, onClick, onMouseEnter, onDrop }: CellProps) {
   let style: React.CSSProperties | undefined
   let className = 'cell'
 
@@ -28,6 +29,18 @@ function Cell({ value, preview, previewColor, onClick, onMouseEnter }: CellProps
       style={style}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
+      onDragOver={(e) => {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+      }}
+      onDragEnter={(e) => {
+        e.preventDefault()
+        onMouseEnter?.()
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        onDrop?.()
+      }}
     />
   )
 }

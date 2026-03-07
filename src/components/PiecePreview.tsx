@@ -4,9 +4,10 @@ type PiecePreviewProps = {
   piece: PieceShape
   selected?: boolean
   onClick?: () => void
+  onDragStart?: () => void
 }
 
-function PiecePreview({ piece, selected, onClick }: PiecePreviewProps) {
+function PiecePreview({ piece, selected, onClick, onDragStart }: PiecePreviewProps) {
   const cols = piece.shape[0].length
 
   return (
@@ -14,6 +15,11 @@ function PiecePreview({ piece, selected, onClick }: PiecePreviewProps) {
       className={`piece-preview ${selected ? 'piece-selected' : ''}`}
       style={{ gridTemplateColumns: `repeat(${cols}, 28px)` }}
       onClick={onClick}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move'
+        onDragStart?.()
+      }}
     >
       {piece.shape.map((row, r) =>
         row.map((cell, c) => (

@@ -54,6 +54,7 @@ function Board({ grid, onCellClick, hoveredCell, onCellHover, onBoardLeave, sele
               previewColor={selectedPiece?.color}
               onClick={() => onCellClick?.(r, c)}
               onMouseEnter={() => onCellHover(r, c)}
+              onDrop={() => onCellClick?.(r, c)}
             />
           )
         })
