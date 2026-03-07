@@ -43,6 +43,10 @@
   filter: brightness(1);
 }
 
+.cell-preview-invalid {
+  background-color: rgba(208, 2, 27, 0.25);
+}
+
 .piece-selector {
   display: flex;
   justify-content: center;

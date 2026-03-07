@@ -17,6 +17,9 @@ function App() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [score, setScore] = useState(0)
   const [gameOver, setGameOver] = useState(false)
+  const [hoveredCell, setHoveredCell] = useState<{ row: number; col: number } | null>(null)
+
+  const selectedPiece = selectedIndex !== null ? pieces[selectedIndex] : null
 
   function handleSelect(index: number) {
     if (gameOver) return
@@ -43,14 +46,13 @@ function App() {
     newPieces[selectedIndex] = null
     setPieces(newPieces)
     setSelectedIndex(null)
+    setHoveredCell(null)
 
-    // 3つ全部使い切ったら新しい3つを補充
     const nextPieces = newPieces.every(p => p === null) ? getRandomPieces(3) : newPieces
     if (nextPieces !== newPieces) {
       setPieces(nextPieces)
     }
 
-    // ゲームオーバー判定
     if (isGameOver(newGrid, nextPieces)) {
       setGameOver(true)
     }
@@ -62,13 +64,21 @@ function App() {
     setSelectedIndex(null)
     setScore(0)
     setGameOver(false)
+    setHoveredCell(null)
   }
 
   return (
     <div className="app">
       <h1>Block Puzzle</h1>
       <div className="score">Score: {score}</div>
-      <Board grid={grid} onCellClick={handleCellClick} />
+      <Board
+        grid={grid}
+        onCellClick={handleCellClick}
+        hoveredCell={hoveredCell}
+        onCellHover={(r, c) => setHoveredCell({ row: r, col: c })}
+        onBoardLeave={() => setHoveredCell(null)}
+        selectedPiece={selectedPiece ?? null}
+      />
       <PieceSelector
         pieces={pieces}
         selectedIndex={selectedIndex}
