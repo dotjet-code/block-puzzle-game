@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Board, { BOARD_SIZE } from './components/Board'
 import PieceSelector from './components/PieceSelector'
 import { getRandomPieces, type PieceShape } from './utils/pieces'
-import { canPlace, placePiece } from './utils/gameLogic'
+import { canPlace, placePiece, clearLines } from './utils/gameLogic'
 import './App.css'
 
 function createEmptyGrid(): boolean[][] {
@@ -27,7 +27,8 @@ function App() {
 
     if (!canPlace(grid, piece, row, col)) return
 
-    setGrid(placePiece(grid, piece, row, col))
+    const newGrid = clearLines(placePiece(grid, piece, row, col))
+    setGrid(newGrid)
 
     const newPieces = [...pieces]
     newPieces[selectedIndex] = null

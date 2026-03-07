@@ -34,3 +34,37 @@ export function placePiece(
   }
   return newGrid
 }
+
+export function clearLines(grid: boolean[][]): boolean[][] {
+  const rows = grid.length
+  const cols = grid[0].length
+
+  const fullRows: number[] = []
+  const fullCols: number[] = []
+
+  for (let r = 0; r < rows; r++) {
+    if (grid[r].every(cell => cell)) fullRows.push(r)
+  }
+
+  for (let c = 0; c < cols; c++) {
+    if (grid.every(row => row[c])) fullCols.push(c)
+  }
+
+  if (fullRows.length === 0 && fullCols.length === 0) return grid
+
+  const newGrid = grid.map(r => [...r])
+
+  for (const r of fullRows) {
+    for (let c = 0; c < cols; c++) {
+      newGrid[r][c] = false
+    }
+  }
+
+  for (const c of fullCols) {
+    for (let r = 0; r < rows; r++) {
+      newGrid[r][c] = false
+    }
+  }
+
+  return newGrid
+}
