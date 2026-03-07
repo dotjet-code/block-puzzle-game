@@ -12,6 +12,7 @@ type BoardProps = {
   onCellHover: (row: number, col: number) => void
   onBoardLeave: () => void
   selectedPiece: PieceShape | null
+  clearingCells: Set<string>
 }
 
 function getPreviewCells(
@@ -35,7 +36,7 @@ function getPreviewCells(
   return cells
 }
 
-function Board({ grid, onCellClick, hoveredCell, onCellHover, onBoardLeave, selectedPiece }: BoardProps) {
+function Board({ grid, onCellClick, hoveredCell, onCellHover, onBoardLeave, selectedPiece, clearingCells }: BoardProps) {
   const previewCells = hoveredCell && selectedPiece
     ? getPreviewCells(grid, selectedPiece, hoveredCell.row, hoveredCell.col)
     : null
@@ -52,6 +53,7 @@ function Board({ grid, onCellClick, hoveredCell, onCellHover, onBoardLeave, sele
               row={r}
               col={c}
               value={value}
+              clearing={clearingCells.has(key)}
               preview={preview}
               previewColor={selectedPiece?.color}
               onClick={() => onCellClick?.(r, c)}

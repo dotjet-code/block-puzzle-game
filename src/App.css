@@ -71,6 +71,28 @@
   filter: brightness(1);
 }
 
+.cell-clearing {
+  animation: cell-clear 250ms ease-out forwards;
+}
+
+@keyframes cell-clear {
+  0% {
+    filter: brightness(1);
+    transform: scale(1);
+    opacity: 1;
+  }
+  30% {
+    filter: brightness(1.8);
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    filter: brightness(2);
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
 .cell-preview-invalid {
   background-color: rgba(208, 2, 27, 0.25);
 }

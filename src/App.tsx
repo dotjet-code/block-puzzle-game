@@ -3,9 +3,11 @@ import Board, { BOARD_SIZE } from './components/Board'
 import PieceSelector from './components/PieceSelector'
 import DragOverlay from './components/DragOverlay'
 import { getRandomPieces, type PieceShape } from './utils/pieces'
-import { canPlace, placePiece, clearLines, countPieceBlocks, isGameOver } from './utils/gameLogic'
+import { canPlace, placePiece, clearLines, getClearingCells, countPieceBlocks, isGameOver } from './utils/gameLogic'
 import { playPlace, playClear, playInvalid, playGameOver, setMuted } from './utils/sound'
 import './App.css'
+
+const CLEAR_ANIM_MS = 250
 
 function createEmptyGrid(): (string | null)[][] {
   return Array.from({ length: BOARD_SIZE }, () =>
@@ -30,6 +32,8 @@ function App() {
   const [gameOver, setGameOver] = useState(false)
   const [hoveredCell, setHoveredCell] = useState<{ row: number; col: number } | null>(null)
   const [soundOn, setSoundOn] = useState(true)
+  const [clearingCells, setClearingCells] = useState<Set<string>>(new Set())
+  const isClearing = clearingCells.size > 0
 
   // Drag state
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null)
@@ -50,19 +54,9 @@ function App() {
     if (!canPlace(stateRef.current.grid, piece, row, col)) return
 
     const placed = placePiece(stateRef.current.grid, piece, row, col)
-    const { grid: newGrid, linesCleared } = clearLines(placed)
-    setGrid(newGrid)
+    const cellsToClr = getClearingCells(placed)
 
-    if (linesCleared > 0) {
-      playClear()
-    } else {
-      playPlace()
-    }
-
-    const blockPoints = countPieceBlocks(piece)
-    const linePoints = linesCleared * 10
-    setScore(prev => prev + blockPoints + linePoints)
-
+    // Update pieces immediately
     const newPieces = [...stateRef.current.pieces]
     newPieces[pieceIndex] = null
     setPieces(newPieces)
@@ -74,19 +68,51 @@ function App() {
       setPieces(nextPieces)
     }
 
-    if (isGameOver(newGrid, nextPieces)) {
-      setGameOver(true)
-      setTimeout(playGameOver, 300)
+    if (cellsToClr.size > 0) {
+      // Phase 1: show placed grid with clearing animation
+      setGrid(placed)
+      setClearingCells(cellsToClr)
+      playClear()
+
+      // Count lines for score
+      const { linesCleared: actualLines } = clearLines(placed)
+      const blockPoints = countPieceBlocks(piece)
+      const linePoints = actualLines * 10
+      setScore(prev => prev + blockPoints + linePoints)
+
+      // Phase 2: after animation, actually clear
+      setTimeout(() => {
+        const { grid: clearedGrid } = clearLines(placed)
+        setGrid(clearedGrid)
+        setClearingCells(new Set())
+
+        if (isGameOver(clearedGrid, nextPieces)) {
+          setGameOver(true)
+          setTimeout(playGameOver, 300)
+        }
+      }, CLEAR_ANIM_MS)
+    } else {
+      // No lines to clear
+      setGrid(placed)
+      playPlace()
+
+      const blockPoints = countPieceBlocks(piece)
+      setScore(prev => prev + blockPoints)
+
+      if (isGameOver(placed, nextPieces)) {
+        setGameOver(true)
+        setTimeout(playGameOver, 300)
+      }
     }
   }
 
   function handleSelect(index: number) {
-    if (gameOver) return
+    if (gameOver || isClearing) return
     setSelectedIndex(prev => (prev === index ? null : index))
   }
 
   function handleCellClick(row: number, col: number) {
-    if (gameOver || isDragging) return
+    if (gameOver || isDragging || isClearing) return
     if (selectedIndex === null) return
     const piece = pieces[selectedIndex]
     if (!piece) return
@@ -100,7 +126,7 @@ function App() {
   }
 
   function handleDragStart(index: number, e: React.PointerEvent) {
-    if (gameOver) return
+    if (gameOver || isClearing) return
     e.preventDefault()
     setDraggingIndex(index)
     setSelectedIndex(null)
@@ -170,6 +196,7 @@ function App() {
     setHoveredCell(null)
     setDraggingIndex(null)
     setDragPos(null)
+    setClearingCells(new Set())
   }
 
   return (
@@ -194,6 +221,7 @@ function App() {
         }}
         onBoardLeave={() => { if (!isDragging) setHoveredCell(null) }}
         selectedPiece={selectedPiece ?? null}
+        clearingCells={clearingCells}
       />
       <PieceSelector
         pieces={pieces}

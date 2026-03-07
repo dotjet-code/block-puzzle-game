@@ -78,6 +78,26 @@ export function clearLines(grid: CellValue[][]): ClearResult {
   return { grid: newGrid, linesCleared }
 }
 
+export function getClearingCells(grid: CellValue[][]): Set<string> {
+  const rows = grid.length
+  const cols = grid[0].length
+  const cells = new Set<string>()
+
+  for (let r = 0; r < rows; r++) {
+    if (grid[r].every(cell => cell !== null)) {
+      for (let c = 0; c < cols; c++) cells.add(`${r}-${c}`)
+    }
+  }
+
+  for (let c = 0; c < cols; c++) {
+    if (grid.every(row => row[c] !== null)) {
+      for (let r = 0; r < rows; r++) cells.add(`${r}-${c}`)
+    }
+  }
+
+  return cells
+}
+
 export function countPieceBlocks(piece: PieceShape): number {
   return piece.shape.reduce(
     (sum, row) => sum + row.reduce((s, cell) => s + cell, 0),
