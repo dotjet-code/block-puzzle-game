@@ -1,12 +1,15 @@
+import type { CellValue } from '../utils/gameLogic'
+
 type CellProps = {
-  filled: boolean
+  value: CellValue
   onClick?: () => void
 }
 
-function Cell({ filled, onClick }: CellProps) {
+function Cell({ value, onClick }: CellProps) {
   return (
     <div
-      className={`cell ${filled ? 'cell-filled' : ''}`}
+      className={`cell ${value ? 'cell-filled' : ''}`}
+      style={value ? { backgroundColor: value } : undefined}
       onClick={onClick}
     />
   )

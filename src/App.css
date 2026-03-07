@@ -15,28 +15,39 @@
   grid-template-columns: repeat(8, 48px);
   grid-template-rows: repeat(8, 48px);
   gap: 2px;
-  background-color: #ccc;
-  border: 3px solid #999;
+  background-color: #bbb;
+  border: 3px solid #888;
   padding: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 .cell {
   width: 48px;
   height: 48px;
-  background-color: #f0f0f0;
-  border-radius: 3px;
+  background-color: #e9e9e9;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+
+.cell:hover {
+  background-color: #d8d8d8;
 }
 
 .cell-filled {
-  background-color: #4a90d9;
+  cursor: default;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.cell-filled:hover {
+  filter: brightness(1);
 }
 
 .piece-selector {
   display: flex;
   justify-content: center;
   gap: 32px;
-  margin-top: 24px;
+  margin-top: 28px;
 }
 
 .piece-preview {
@@ -44,28 +55,27 @@
   gap: 2px;
   padding: 12px;
   background-color: #e8e8e8;
-  border-radius: 6px;
-}
-
-.piece-cell {
-  width: 28px;
-  height: 28px;
-  border-radius: 3px;
-}
-
-.piece-preview {
+  border-radius: 8px;
   cursor: pointer;
-  transition: transform 0.15s;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
 
 .piece-preview:hover {
   transform: scale(1.05);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
 .piece-selected {
   outline: 3px solid #333;
   outline-offset: 2px;
   transform: scale(1.08);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+}
+
+.piece-cell {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
 }
 
 .piece-slot {
@@ -79,14 +89,6 @@
 .piece-empty {
   width: 60px;
   height: 60px;
-}
-
-.cell {
-  cursor: pointer;
-}
-
-.cell:hover {
-  background-color: #ddd;
 }
 
 .game-over-overlay {
@@ -104,6 +106,7 @@
   border-radius: 12px;
   padding: 32px 48px;
   text-align: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
 .game-over-dialog h2 {
@@ -127,6 +130,7 @@
   background-color: #4a90d9;
   color: #fff;
   cursor: pointer;
+  transition: background-color 0.15s;
 }
 
 .game-over-dialog button:hover {

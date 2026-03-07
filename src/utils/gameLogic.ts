@@ -1,7 +1,9 @@
 import type { PieceShape } from './pieces'
 
+export type CellValue = string | null
+
 export function canPlace(
-  grid: boolean[][],
+  grid: CellValue[][],
   piece: PieceShape,
   row: number,
   col: number,
@@ -19,16 +21,16 @@ export function canPlace(
 }
 
 export function placePiece(
-  grid: boolean[][],
+  grid: CellValue[][],
   piece: PieceShape,
   row: number,
   col: number,
-): boolean[][] {
+): CellValue[][] {
   const newGrid = grid.map(r => [...r])
   for (let r = 0; r < piece.shape.length; r++) {
     for (let c = 0; c < piece.shape[r].length; c++) {
       if (piece.shape[r][c]) {
-        newGrid[row + r][col + c] = true
+        newGrid[row + r][col + c] = piece.color
       }
     }
   }
@@ -36,11 +38,11 @@ export function placePiece(
 }
 
 export type ClearResult = {
-  grid: boolean[][]
+  grid: CellValue[][]
   linesCleared: number
 }
 
-export function clearLines(grid: boolean[][]): ClearResult {
+export function clearLines(grid: CellValue[][]): ClearResult {
   const rows = grid.length
   const cols = grid[0].length
 
@@ -48,11 +50,11 @@ export function clearLines(grid: boolean[][]): ClearResult {
   const fullCols: number[] = []
 
   for (let r = 0; r < rows; r++) {
-    if (grid[r].every(cell => cell)) fullRows.push(r)
+    if (grid[r].every(cell => cell !== null)) fullRows.push(r)
   }
 
   for (let c = 0; c < cols; c++) {
-    if (grid.every(row => row[c])) fullCols.push(c)
+    if (grid.every(row => row[c] !== null)) fullCols.push(c)
   }
 
   const linesCleared = fullRows.length + fullCols.length
@@ -63,13 +65,13 @@ export function clearLines(grid: boolean[][]): ClearResult {
 
   for (const r of fullRows) {
     for (let c = 0; c < cols; c++) {
-      newGrid[r][c] = false
+      newGrid[r][c] = null
     }
   }
 
   for (const c of fullCols) {
     for (let r = 0; r < rows; r++) {
-      newGrid[r][c] = false
+      newGrid[r][c] = null
     }
   }
 
@@ -83,7 +85,7 @@ export function countPieceBlocks(piece: PieceShape): number {
   )
 }
 
-export function canPlaceAnywhere(grid: boolean[][], piece: PieceShape): boolean {
+export function canPlaceAnywhere(grid: CellValue[][], piece: PieceShape): boolean {
   const rows = grid.length
   const cols = grid[0].length
   for (let r = 0; r < rows; r++) {
@@ -94,6 +96,6 @@ export function canPlaceAnywhere(grid: boolean[][], piece: PieceShape): boolean 
   return false
 }
 
-export function isGameOver(grid: boolean[][], pieces: (PieceShape | null)[]): boolean {
+export function isGameOver(grid: CellValue[][], pieces: (PieceShape | null)[]): boolean {
   return pieces.every(piece => piece === null || !canPlaceAnywhere(grid, piece))
 }

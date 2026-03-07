@@ -5,9 +5,9 @@ import { getRandomPieces, type PieceShape } from './utils/pieces'
 import { canPlace, placePiece, clearLines, countPieceBlocks, isGameOver } from './utils/gameLogic'
 import './App.css'
 
-function createEmptyGrid(): boolean[][] {
+function createEmptyGrid(): (string | null)[][] {
   return Array.from({ length: BOARD_SIZE }, () =>
-    Array.from({ length: BOARD_SIZE }, () => false)
+    new Array<string | null>(BOARD_SIZE).fill(null)
   )
 }
 
