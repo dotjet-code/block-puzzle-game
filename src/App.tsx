@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Board, { BOARD_SIZE } from './components/Board'
 import PieceSelector from './components/PieceSelector'
+import DragOverlay from './components/DragOverlay'
 import { getRandomPieces, type PieceShape } from './utils/pieces'
 import { canPlace, placePiece, clearLines, countPieceBlocks, isGameOver } from './utils/gameLogic'
 import './App.css'
@@ -11,6 +12,15 @@ function createEmptyGrid(): (string | null)[][] {
   )
 }
 
+function getCellFromPoint(x: number, y: number): { row: number; col: number } | null {
+  const el = document.elementFromPoint(x, y)
+  if (!el) return null
+  const row = el.getAttribute('data-row')
+  const col = el.getAttribute('data-col')
+  if (row === null || col === null) return null
+  return { row: parseInt(row), col: parseInt(col) }
+}
+
 function App() {
   const [grid, setGrid] = useState(createEmptyGrid)
   const [pieces, setPieces] = useState<(PieceShape | null)[]>(() => getRandomPieces(3))
@@ -19,22 +29,26 @@ function App() {
   const [gameOver, setGameOver] = useState(false)
   const [hoveredCell, setHoveredCell] = useState<{ row: number; col: number } | null>(null)
 
-  const selectedPiece = selectedIndex !== null ? pieces[selectedIndex] : null
+  // Drag state
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null)
+  const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null)
+  const isDragging = draggingIndex !== null
+  const draggingPiece = draggingIndex !== null ? pieces[draggingIndex] : null
 
-  function handleSelect(index: number) {
-    if (gameOver) return
-    setSelectedIndex(prev => (prev === index ? null : index))
-  }
+  // Use ref to access latest state in event handlers
+  const stateRef = useRef({ grid, pieces, draggingIndex, hoveredCell })
+  stateRef.current = { grid, pieces, draggingIndex, hoveredCell }
 
-  function handleCellClick(row: number, col: number) {
-    if (gameOver) return
-    if (selectedIndex === null) return
-    const piece = pieces[selectedIndex]
+  const selectedPiece = isDragging
+    ? draggingPiece
+    : selectedIndex !== null ? pieces[selectedIndex] : null
+
+  function doPlace(pieceIndex: number, row: number, col: number) {
+    const piece = stateRef.current.pieces[pieceIndex]
     if (!piece) return
+    if (!canPlace(stateRef.current.grid, piece, row, col)) return
 
-    if (!canPlace(grid, piece, row, col)) return
-
-    const placed = placePiece(grid, piece, row, col)
+    const placed = placePiece(stateRef.current.grid, piece, row, col)
     const { grid: newGrid, linesCleared } = clearLines(placed)
     setGrid(newGrid)
 
@@ -42,8 +56,8 @@ function App() {
     const linePoints = linesCleared * 10
     setScore(prev => prev + blockPoints + linePoints)
 
-    const newPieces = [...pieces]
-    newPieces[selectedIndex] = null
+    const newPieces = [...stateRef.current.pieces]
+    newPieces[pieceIndex] = null
     setPieces(newPieces)
     setSelectedIndex(null)
     setHoveredCell(null)
@@ -58,6 +72,58 @@ function App() {
     }
   }
 
+  function handleSelect(index: number) {
+    if (gameOver) return
+    setSelectedIndex(prev => (prev === index ? null : index))
+  }
+
+  function handleCellClick(row: number, col: number) {
+    if (gameOver || isDragging) return
+    if (selectedIndex === null) return
+    doPlace(selectedIndex, row, col)
+  }
+
+  function handleDragStart(index: number, e: React.PointerEvent) {
+    if (gameOver) return
+    e.preventDefault()
+    setDraggingIndex(index)
+    setSelectedIndex(null)
+    setDragPos({ x: e.clientX, y: e.clientY })
+  }
+
+  const handlePointerMove = useCallback((e: PointerEvent) => {
+    setDragPos({ x: e.clientX, y: e.clientY })
+    const cell = getCellFromPoint(e.clientX, e.clientY)
+    setHoveredCell(cell)
+  }, [])
+
+  const handlePointerUp = useCallback((e: PointerEvent) => {
+    const { draggingIndex: di, hoveredCell: hc, grid: g, pieces: p } = stateRef.current
+    if (di === null) return
+
+    const cell = getCellFromPoint(e.clientX, e.clientY)
+    const target = cell || hc
+    const piece = p[di]
+
+    if (target && piece && canPlace(g, piece, target.row, target.col)) {
+      doPlace(di, target.row, target.col)
+    }
+
+    setDraggingIndex(null)
+    setDragPos(null)
+    setHoveredCell(null)
+  }, [])
+
+  useEffect(() => {
+    if (!isDragging) return
+    document.addEventListener('pointermove', handlePointerMove)
+    document.addEventListener('pointerup', handlePointerUp)
+    return () => {
+      document.removeEventListener('pointermove', handlePointerMove)
+      document.removeEventListener('pointerup', handlePointerUp)
+    }
+  }, [isDragging, handlePointerMove, handlePointerUp])
+
   function handleRestart() {
     setGrid(createEmptyGrid())
     setPieces(getRandomPieces(3))
@@ -65,6 +131,8 @@ function App() {
     setScore(0)
     setGameOver(false)
     setHoveredCell(null)
+    setDraggingIndex(null)
+    setDragPos(null)
   }
 
   return (
@@ -75,15 +143,20 @@ function App() {
         grid={grid}
         onCellClick={handleCellClick}
         hoveredCell={hoveredCell}
-        onCellHover={(r, c) => setHoveredCell({ row: r, col: c })}
-        onBoardLeave={() => setHoveredCell(null)}
+        onCellHover={(r, c) => { if (!isDragging) setHoveredCell({ row: r, col: c }) }}
+        onBoardLeave={() => { if (!isDragging) setHoveredCell(null) }}
         selectedPiece={selectedPiece ?? null}
       />
       <PieceSelector
         pieces={pieces}
         selectedIndex={selectedIndex}
+        draggingIndex={draggingIndex}
         onSelect={handleSelect}
+        onDragStart={handleDragStart}
       />
+      {isDragging && dragPos && draggingPiece && (
+        <DragOverlay piece={draggingPiece} x={dragPos.x} y={dragPos.y} />
+      )}
       {gameOver && (
         <div className="game-over-overlay">
           <div className="game-over-dialog">

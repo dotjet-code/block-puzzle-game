@@ -1,15 +1,16 @@
 import type { CellValue } from '../utils/gameLogic'
 
 type CellProps = {
+  row: number
+  col: number
   value: CellValue
   preview?: 'valid' | 'invalid' | null
   previewColor?: string
   onClick?: () => void
   onMouseEnter?: () => void
-  onDrop?: () => void
 }
 
-function Cell({ value, preview, previewColor, onClick, onMouseEnter, onDrop }: CellProps) {
+function Cell({ row, col, value, preview, previewColor, onClick, onMouseEnter }: CellProps) {
   let style: React.CSSProperties | undefined
   let className = 'cell'
 
@@ -27,20 +28,10 @@ function Cell({ value, preview, previewColor, onClick, onMouseEnter, onDrop }: C
     <div
       className={className}
       style={style}
+      data-row={row}
+      data-col={col}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
-      onDragOver={(e) => {
-        e.preventDefault()
-        e.dataTransfer.dropEffect = 'move'
-      }}
-      onDragEnter={(e) => {
-        e.preventDefault()
-        onMouseEnter?.()
-      }}
-      onDrop={(e) => {
-        e.preventDefault()
-        onDrop?.()
-      }}
     />
   )
 }

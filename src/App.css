@@ -95,6 +95,22 @@
   height: 60px;
 }
 
+.piece-dragging {
+  opacity: 0.3;
+  transform: scale(0.95);
+}
+
+.drag-overlay {
+  position: fixed;
+  display: grid;
+  pointer-events: none;
+  z-index: 200;
+}
+
+.drag-overlay-cell {
+  border-radius: 4px;
+}
+
 .game-over-overlay {
   position: fixed;
   inset: 0;
