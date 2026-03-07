@@ -4,6 +4,7 @@ import PieceSelector from './components/PieceSelector'
 import DragOverlay from './components/DragOverlay'
 import { getRandomPieces, type PieceShape } from './utils/pieces'
 import { canPlace, placePiece, clearLines, countPieceBlocks, isGameOver } from './utils/gameLogic'
+import { playPlace, playClear, playInvalid, playGameOver, setMuted } from './utils/sound'
 import './App.css'
 
 function createEmptyGrid(): (string | null)[][] {
@@ -28,6 +29,7 @@ function App() {
   const [score, setScore] = useState(0)
   const [gameOver, setGameOver] = useState(false)
   const [hoveredCell, setHoveredCell] = useState<{ row: number; col: number } | null>(null)
+  const [soundOn, setSoundOn] = useState(true)
 
   // Drag state
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null)
@@ -35,7 +37,6 @@ function App() {
   const isDragging = draggingIndex !== null
   const draggingPiece = draggingIndex !== null ? pieces[draggingIndex] : null
 
-  // Use ref to access latest state in event handlers
   const stateRef = useRef({ grid, pieces, draggingIndex, hoveredCell })
   stateRef.current = { grid, pieces, draggingIndex, hoveredCell }
 
@@ -51,6 +52,12 @@ function App() {
     const placed = placePiece(stateRef.current.grid, piece, row, col)
     const { grid: newGrid, linesCleared } = clearLines(placed)
     setGrid(newGrid)
+
+    if (linesCleared > 0) {
+      playClear()
+    } else {
+      playPlace()
+    }
 
     const blockPoints = countPieceBlocks(piece)
     const linePoints = linesCleared * 10
@@ -69,6 +76,7 @@ function App() {
 
     if (isGameOver(newGrid, nextPieces)) {
       setGameOver(true)
+      setTimeout(playGameOver, 300)
     }
   }
 
@@ -80,6 +88,11 @@ function App() {
   function handleCellClick(row: number, col: number) {
     if (gameOver || isDragging) return
     if (selectedIndex === null) return
+    const piece = pieces[selectedIndex]
+    if (piece && !canPlace(grid, piece, row, col)) {
+      playInvalid()
+      return
+    }
     doPlace(selectedIndex, row, col)
   }
 
@@ -107,6 +120,8 @@ function App() {
 
     if (target && piece && canPlace(g, piece, target.row, target.col)) {
       doPlace(di, target.row, target.col)
+    } else if (target && piece) {
+      playInvalid()
     }
 
     setDraggingIndex(null)
@@ -124,6 +139,12 @@ function App() {
     }
   }, [isDragging, handlePointerMove, handlePointerUp])
 
+  function handleToggleSound() {
+    const next = !soundOn
+    setSoundOn(next)
+    setMuted(!next)
+  }
+
   function handleRestart() {
     setGrid(createEmptyGrid())
     setPieces(getRandomPieces(3))
@@ -137,7 +158,12 @@ function App() {
 
   return (
     <div className="app">
-      <h1>Block Puzzle</h1>
+      <div className="header">
+        <h1>Block Puzzle</h1>
+        <button className="sound-toggle" onClick={handleToggleSound}>
+          {soundOn ? 'Sound ON' : 'Sound OFF'}
+        </button>
+      </div>
       <div className="score">Score: {score}</div>
       <Board
         grid={grid}
