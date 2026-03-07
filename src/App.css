@@ -3,6 +3,13 @@
   padding: 2rem;
 }
 
+.score {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 16px;
+  color: #333;
+}
+
 .board {
   display: inline-grid;
   grid-template-columns: repeat(8, 48px);

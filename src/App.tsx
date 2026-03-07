@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Board, { BOARD_SIZE } from './components/Board'
 import PieceSelector from './components/PieceSelector'
 import { getRandomPieces, type PieceShape } from './utils/pieces'
-import { canPlace, placePiece, clearLines } from './utils/gameLogic'
+import { canPlace, placePiece, clearLines, countPieceBlocks } from './utils/gameLogic'
 import './App.css'
 
 function createEmptyGrid(): boolean[][] {
@@ -15,6 +15,7 @@ function App() {
   const [grid, setGrid] = useState(createEmptyGrid)
   const [pieces, setPieces] = useState<(PieceShape | null)[]>(() => getRandomPieces(3))
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
+  const [score, setScore] = useState(0)
 
   function handleSelect(index: number) {
     setSelectedIndex(prev => (prev === index ? null : index))
@@ -27,15 +28,19 @@ function App() {
 
     if (!canPlace(grid, piece, row, col)) return
 
-    const newGrid = clearLines(placePiece(grid, piece, row, col))
+    const placed = placePiece(grid, piece, row, col)
+    const { grid: newGrid, linesCleared } = clearLines(placed)
     setGrid(newGrid)
+
+    const blockPoints = countPieceBlocks(piece)
+    const linePoints = linesCleared * 10
+    setScore(prev => prev + blockPoints + linePoints)
 
     const newPieces = [...pieces]
     newPieces[selectedIndex] = null
     setPieces(newPieces)
     setSelectedIndex(null)
 
-    // 3つ全部使い切ったら新しい3つを補充
     if (newPieces.every(p => p === null)) {
       setPieces(getRandomPieces(3))
     }
@@ -44,6 +49,7 @@ function App() {
   return (
     <div className="app">
       <h1>Block Puzzle</h1>
+      <div className="score">Score: {score}</div>
       <Board grid={grid} onCellClick={handleCellClick} />
       <PieceSelector
         pieces={pieces}

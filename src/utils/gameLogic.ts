@@ -35,7 +35,12 @@ export function placePiece(
   return newGrid
 }
 
-export function clearLines(grid: boolean[][]): boolean[][] {
+export type ClearResult = {
+  grid: boolean[][]
+  linesCleared: number
+}
+
+export function clearLines(grid: boolean[][]): ClearResult {
   const rows = grid.length
   const cols = grid[0].length
 
@@ -50,7 +55,9 @@ export function clearLines(grid: boolean[][]): boolean[][] {
     if (grid.every(row => row[c])) fullCols.push(c)
   }
 
-  if (fullRows.length === 0 && fullCols.length === 0) return grid
+  const linesCleared = fullRows.length + fullCols.length
+
+  if (linesCleared === 0) return { grid, linesCleared: 0 }
 
   const newGrid = grid.map(r => [...r])
 
@@ -66,5 +73,12 @@ export function clearLines(grid: boolean[][]): boolean[][] {
     }
   }
 
-  return newGrid
+  return { grid: newGrid, linesCleared }
+}
+
+export function countPieceBlocks(piece: PieceShape): number {
+  return piece.shape.reduce(
+    (sum, row) => sum + row.reduce((s, cell) => s + cell, 0),
+    0,
+  )
 }
