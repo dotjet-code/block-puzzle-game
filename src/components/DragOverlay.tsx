@@ -10,9 +10,7 @@ function DragOverlay({ piece, x, y }: DragOverlayProps) {
   const cols = piece.shape[0].length
   const cellSize = 48
   const gap = 2
-  const width = cols * cellSize + (cols - 1) * gap
   const rows = piece.shape.length
-  const height = rows * cellSize + (rows - 1) * gap
 
   return (
     <div
