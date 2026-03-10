@@ -343,3 +343,15 @@ export function playGameOver() {
   feedBell.connect(feedG)
   feedG.connect(dly)
 }
+
+export function playClearVoice() {
+  if (muted) return
+  const utterance = new SpeechSynthesisUtterance('おめでとうございます')
+  utterance.lang = 'ja-JP'
+  utterance.pitch = 1.2
+  utterance.rate = 1.0
+  const voices = speechSynthesis.getVoices()
+  const jaVoice = voices.find(v => v.lang.startsWith('ja'))
+  if (jaVoice) utterance.voice = jaVoice
+  speechSynthesis.speak(utterance)
+}

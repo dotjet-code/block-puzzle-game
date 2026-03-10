@@ -1,5 +1,13 @@
 import type { PieceShape } from './pieces'
 
+export const BOARD_COLS = 7
+export const BOARD_ROWS = 12
+export const CELL_SIZE = 48
+export const CELL_GAP = 2
+export const BOARD_IMAGE_W = BOARD_COLS * CELL_SIZE + (BOARD_COLS - 1) * CELL_GAP // 348
+export const BOARD_IMAGE_H = BOARD_ROWS * CELL_SIZE + (BOARD_ROWS - 1) * CELL_GAP // 598
+export const CELL_PITCH = CELL_SIZE + CELL_GAP // 50
+
 export type CellValue = string | null
 
 export function canPlace(

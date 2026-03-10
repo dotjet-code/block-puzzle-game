@@ -1,9 +1,6 @@
-import type { CellValue } from '../utils/gameLogic'
+import { type CellValue, BOARD_COLS, BOARD_ROWS, canPlace } from '../utils/gameLogic'
 import type { PieceShape } from '../utils/pieces'
-import { canPlace } from '../utils/gameLogic'
 import Cell from './Cell'
-
-const BOARD_SIZE = 8
 
 type BoardProps = {
   grid: CellValue[][]
@@ -13,6 +10,9 @@ type BoardProps = {
   onBoardLeave: () => void
   selectedPiece: PieceShape | null
   clearingCells: Set<string>
+  revealedCells: Set<string>
+  revealImage: string | null
+  clearingAll?: boolean
 }
 
 function getPreviewCells(
@@ -36,35 +36,37 @@ function getPreviewCells(
   return cells
 }
 
-function Board({ grid, onCellClick, hoveredCell, onCellHover, onBoardLeave, selectedPiece, clearingCells }: BoardProps) {
+function Board({ grid, onCellClick, hoveredCell, onCellHover, onBoardLeave, selectedPiece, clearingCells, revealedCells, revealImage, clearingAll }: BoardProps) {
   const previewCells = hoveredCell && selectedPiece
     ? getPreviewCells(grid, selectedPiece, hoveredCell.row, hoveredCell.col)
     : null
 
   return (
-    <div className="board" onMouseLeave={onBoardLeave}>
-      {grid.map((row, r) =>
-        row.map((value, c) => {
-          const key = `${r}-${c}`
-          const preview = previewCells?.get(key) ?? null
-          return (
-            <Cell
-              key={key}
-              row={r}
-              col={c}
-              value={value}
-              clearing={clearingCells.has(key)}
-              preview={preview}
-              previewColor={selectedPiece?.color}
-              onClick={() => onCellClick?.(r, c)}
-              onMouseEnter={() => onCellHover(r, c)}
-            />
-          )
-        })
-      )}
+    <div className={`board${clearingAll || (revealedCells.size >= BOARD_COLS * BOARD_ROWS) ? ' board-cleared' : ''}`} onMouseLeave={onBoardLeave}>
+        {grid.map((row, r) =>
+          row.map((value, c) => {
+            const key = `${r}-${c}`
+            const preview = previewCells?.get(key) ?? null
+            return (
+              <Cell
+                key={key}
+                row={r}
+                col={c}
+                value={value}
+                clearing={clearingCells.has(key)}
+                clearingAll={clearingAll && !!value}
+                revealed={revealedCells.has(key)}
+                revealImage={revealImage}
+                preview={preview}
+                previewColor={selectedPiece?.color}
+                onClick={() => onCellClick?.(r, c)}
+                onMouseEnter={() => onCellHover(r, c)}
+              />
+            )
+          })
+        )}
     </div>
   )
 }
 
 export default Board
-export { BOARD_SIZE }

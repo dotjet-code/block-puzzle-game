@@ -1,17 +1,20 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import Board, { BOARD_SIZE } from './components/Board'
+import Board from './components/Board'
+import { BOARD_COLS, BOARD_ROWS } from './utils/gameLogic'
 import PieceSelector from './components/PieceSelector'
 import DragOverlay from './components/DragOverlay'
 import { getRandomPieces, type PieceShape } from './utils/pieces'
 import { canPlace, placePiece, clearLines, getClearingCells, countPieceBlocks, isGameOver } from './utils/gameLogic'
-import { playPlace, playClear, playInvalid, playGameOver, setMuted } from './utils/sound'
+import { playPlace, playClear, playInvalid, playGameOver, playClearVoice, setMuted } from './utils/sound'
+import { loadRevealImage, pickRandomAsset, type RevealAsset } from './utils/revealImages'
 import './App.css'
 
 const CLEAR_ANIM_MS = 250
+const TOTAL_CELLS = BOARD_COLS * BOARD_ROWS
 
 function createEmptyGrid(): (string | null)[][] {
-  return Array.from({ length: BOARD_SIZE }, () =>
-    new Array<string | null>(BOARD_SIZE).fill(null)
+  return Array.from({ length: BOARD_ROWS }, () =>
+    new Array<string | null>(BOARD_COLS).fill(null)
   )
 }
 
@@ -33,6 +36,13 @@ function App() {
   const [hoveredCell, setHoveredCell] = useState<{ row: number; col: number } | null>(null)
   const [soundOn, setSoundOn] = useState(true)
   const [clearingCells, setClearingCells] = useState<Set<string>>(new Set())
+  const [revealedCells, setRevealedCells] = useState<Set<string>>(new Set())
+  const [revealAsset, setRevealAsset] = useState<RevealAsset>(pickRandomAsset)
+  const [revealImage, setRevealImage] = useState<string | null>(null)
+  const [cleared, setCleared] = useState(false)
+  const [showClearUI, setShowClearUI] = useState(false)
+  const [clearingAll, setClearingAll] = useState(false)
+  const [showVideo, setShowVideo] = useState(false)
   const isClearing = clearingCells.size > 0
 
   // Drag state
@@ -80,16 +90,23 @@ function App() {
       const linePoints = actualLines * 10
       setScore(prev => prev + blockPoints + linePoints)
 
-      // Phase 2: after animation, actually clear
+      // Phase 2: after animation, actually clear and reveal
       setTimeout(() => {
         const { grid: clearedGrid } = clearLines(placed)
         setGrid(clearedGrid)
+        setRevealedCells(prev => {
+          const next = new Set(prev)
+          cellsToClr.forEach(c => next.add(c))
+          // Check for full reveal (clear!)
+          if (next.size >= TOTAL_CELLS) {
+            triggerClear(clearedGrid)
+          } else if (isGameOver(clearedGrid, nextPieces)) {
+            setGameOver(true)
+            setTimeout(playGameOver, 300)
+          }
+          return next
+        })
         setClearingCells(new Set())
-
-        if (isGameOver(clearedGrid, nextPieces)) {
-          setGameOver(true)
-          setTimeout(playGameOver, 300)
-        }
       }, CLEAR_ANIM_MS)
     } else {
       // No lines to clear
@@ -106,13 +123,34 @@ function App() {
     }
   }
 
+  function triggerClear(currentGrid: (string | null)[][]) {
+    const hasBlocks = currentGrid.some(row => row.some(v => v !== null))
+    if (hasBlocks) {
+      setClearingAll(true)
+      playClear()
+      setTimeout(() => {
+        setGrid(createEmptyGrid())
+        setClearingAll(false)
+        setCleared(true)
+        playClearVoice()
+        setTimeout(() => setShowClearUI(true), 1000)
+        if (revealAsset.video) setTimeout(() => setShowVideo(true), 1500)
+      }, 500)
+    } else {
+      setCleared(true)
+      playClearVoice()
+      setTimeout(() => setShowClearUI(true), 1000)
+      if (revealAsset.video) setTimeout(() => setShowVideo(true), 1500)
+    }
+  }
+
   function handleSelect(index: number) {
-    if (gameOver || isClearing) return
+    if (gameOver || cleared || isClearing) return
     setSelectedIndex(prev => (prev === index ? null : index))
   }
 
   function handleCellClick(row: number, col: number) {
-    if (gameOver || isDragging || isClearing) return
+    if (gameOver || cleared || isDragging || isClearing) return
     if (selectedIndex === null) return
     const piece = pieces[selectedIndex]
     if (!piece) return
@@ -126,7 +164,7 @@ function App() {
   }
 
   function handleDragStart(index: number, e: React.PointerEvent) {
-    if (gameOver || isClearing) return
+    if (gameOver || cleared || isClearing) return
     e.preventDefault()
     setDraggingIndex(index)
     setSelectedIndex(null)
@@ -181,6 +219,11 @@ function App() {
     }
   }, [isDragging, handlePointerMove, handlePointerUp])
 
+  useEffect(() => {
+    setRevealImage(null)
+    loadRevealImage(revealAsset.image).then(setRevealImage)
+  }, [revealAsset])
+
   function handleToggleSound() {
     const next = !soundOn
     setSoundOn(next)
@@ -193,10 +236,16 @@ function App() {
     setSelectedIndex(null)
     setScore(0)
     setGameOver(false)
+    setCleared(false)
+    setShowClearUI(false)
+    setShowVideo(false)
+    setClearingAll(false)
     setHoveredCell(null)
     setDraggingIndex(null)
     setDragPos(null)
     setClearingCells(new Set())
+    setRevealedCells(new Set())
+    setRevealAsset(prev => pickRandomAsset(prev))
   }
 
   return (
@@ -207,22 +256,40 @@ function App() {
           {soundOn ? 'Sound ON' : 'Sound OFF'}
         </button>
       </div>
-      <div className="score">Score: {score}</div>
-      <Board
-        grid={grid}
-        onCellClick={handleCellClick}
-        hoveredCell={hoveredCell}
-        onCellHover={(r, c) => {
-          if (isDragging) return
-          const p = selectedPiece
-          const offR = p ? Math.floor(p.shape.length / 2) : 0
-          const offC = p ? Math.floor(p.shape[0].length / 2) : 0
-          setHoveredCell({ row: r - offR, col: c - offC })
-        }}
-        onBoardLeave={() => { if (!isDragging) setHoveredCell(null) }}
-        selectedPiece={selectedPiece ?? null}
-        clearingCells={clearingCells}
-      />
+      <div className="score-row">
+        <span className="score">Score: {score}</span>
+        {showClearUI && <span className="clear-badge">CLEAR!</span>}
+        {showClearUI && <button className="clear-restart" onClick={handleRestart}>Next Photo</button>}
+      </div>
+      <div className="board-wrapper">
+        <Board
+          grid={grid}
+          onCellClick={handleCellClick}
+          hoveredCell={hoveredCell}
+          onCellHover={(r, c) => {
+            if (isDragging) return
+            const p = selectedPiece
+            const offR = p ? Math.floor(p.shape.length / 2) : 0
+            const offC = p ? Math.floor(p.shape[0].length / 2) : 0
+            setHoveredCell({ row: r - offR, col: c - offC })
+          }}
+          onBoardLeave={() => { if (!isDragging) setHoveredCell(null) }}
+          selectedPiece={selectedPiece ?? null}
+          clearingCells={clearingCells}
+          revealedCells={revealedCells}
+          revealImage={revealImage}
+          clearingAll={clearingAll}
+        />
+        {showVideo && revealAsset.video && (
+          <video
+            className="reveal-video"
+            src={revealAsset.video}
+            autoPlay
+            playsInline
+            muted
+          />
+        )}
+      </div>
       <PieceSelector
         pieces={pieces}
         selectedIndex={selectedIndex}
